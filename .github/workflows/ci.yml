@@ -1,0 +1,97 @@
+name: Smart Concierge Agent CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  lint-test-eval:
+    name: Python 3.12 Lint, Unit Tests & Golden Eval
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Set up Python 3.12
+        run: uv python install 3.12
+
+      - name: Install dependencies with uv
+        run: uv sync --dev
+
+      - name: Verify zero hardcoded secrets or forbidden domains
+        run: |
+          python - <<'EOF'
+          import pathlib, re, sys
+
+          forbidden_patterns = [
+              r"AIza[0-9A-Za-z\-_]{35}",
+              r"@[a-zA-Z0-9.-]*altostrat\.com",
+              r"@google\.com",
+              r"BEGIN PRIVATE KEY",
+          ]
+          root = pathlib.Path(".")
+          skip_dirs = {".git", ".venv", "__pycache__", ".pytest_cache", ".ruff_cache"}
+          failures = []
+          for path in root.rglob("*"):
+              if any(part in skip_dirs for part in path.parts) or not path.is_file():
+                  continue
+              if path.name in {"AGENTS.md", "ci.yml"}:
+                  continue
+              try:
+                  text = path.read_text(encoding="utf-8")
+              except UnicodeDecodeError:
+                  continue
+              for pattern in forbidden_patterns:
+                  if re.search(pattern, text):
+                      failures.append(f"{path}: matched forbidden pattern {pattern}")
+          if failures:
+              print("\n".join(failures))
+              sys.exit(1)
+          print("Secret & safety scan passed.")
+          EOF
+
+      - name: Run offline unit test suite
+        env:
+          GOOGLE_GENAI_USE_VERTEXAI: "FALSE"
+          USE_SECRET_MANAGER: "FALSE"
+        run: uv run pytest -v --tb=short
+
+      - name: Run golden dataset regression evaluation
+        env:
+          GOOGLE_GENAI_USE_VERTEXAI: "FALSE"
+          USE_SECRET_MANAGER: "FALSE"
+        run: uv run python eval/run_eval.py --strict
+
+  terraform-validate:
+    name: Terraform Format & Validate
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.9.8"
+
+      - name: Check Terraform formatting
+        working-directory: terraform
+        run: terraform fmt -check -recursive
+
+      - name: Terraform Init (backend disabled)
+        working-directory: terraform
+        run: terraform init -backend=false
+
+      - name: Terraform Validate
+        working-directory: terraform
+        run: terraform validate

@@ -1,0 +1,14 @@
+# Copy this file to `terraform.tfvars` and replace placeholder values before running Terraform.
+# NEVER commit `terraform.tfvars` containing real project IDs or environment details.
+
+project_id            = "your-gcp-project-id"
+region                = "us-central1"
+service_name          = "smart-concierge-agent"
+environment           = "dev"
+container_image       = "us-central1-docker.pkg.dev/your-gcp-project-id/smart-concierge-agent-repo/smart-concierge-agent:latest"
+flash_model           = "gemini-3.8-flash"
+pro_model             = "gemini-4-argon"
+api_key_secret_id     = "concierge-gemini-api-key"
+min_instances         = 0
+max_instances         = 5
+allow_unauthenticated = false
