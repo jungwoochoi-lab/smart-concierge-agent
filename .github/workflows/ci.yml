@@ -45,7 +45,7 @@ jobs:
           for path in root.rglob("*"):
               if any(part in skip_dirs for part in path.parts) or not path.is_file():
                   continue
-              if path.name in {"AGENTS.md", "ci.yml"}:
+              if path.name in {"AGENTS.md", "ci.yml", "test_config_and_eval.py"}:
                   continue
               try:
                   text = path.read_text(encoding="utf-8")

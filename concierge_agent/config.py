@@ -45,7 +45,7 @@ class ConciergeSettings(BaseSettings):
 
     google_genai_use_vertexai: bool = Field(default=False, alias="GOOGLE_GENAI_USE_VERTEXAI")
     google_cloud_project: str = Field(default="", alias="GOOGLE_CLOUD_PROJECT")
-    google_cloud_location: str = Field(default="us-central1", alias="GOOGLE_CLOUD_LOCATION")
+    google_cloud_location: str = Field(default="global", alias="GOOGLE_CLOUD_LOCATION")
     google_api_key: str = Field(default="", alias="GOOGLE_API_KEY")
     gemini_api_key: str = Field(default="", alias="GEMINI_API_KEY")
 

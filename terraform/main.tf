@@ -135,7 +135,7 @@ resource "google_cloud_run_v2_service" "concierge_service" {
 
       env {
         name  = "GOOGLE_CLOUD_LOCATION"
-        value = var.region
+        value = "global"
       }
 
       env {
